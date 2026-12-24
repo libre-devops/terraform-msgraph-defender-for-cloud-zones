@@ -1,0 +1,3 @@
+zones:
+  payments.uk:
+    description: A zone cannot be called payments.uk, and this one has no other name.

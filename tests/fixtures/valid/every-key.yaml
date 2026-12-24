@@ -42,3 +42,6 @@ zones:
         kind: jFrogArtifactory
         id: ldo-artefacts
   key-only: {}
+  # A key that cannot be a name, beside one that is.
+  payments.uk:
+    display_name: Payments_UK - 2

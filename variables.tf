@@ -69,7 +69,8 @@ The Defender for Cloud zones to make, keyed by a stable name of your choosing. T
 place in state: renaming it deletes the zone and makes another, with a new id. To rename a zone,
 change display_name.
 
-- display_name: the zone's name in the portal, up to 1,024 characters. Default the key.
+- display_name: the zone's name in the portal, up to 1,024 characters. Graph takes only A to Z, a to z,
+  0 to 9, spaces, hyphens and underscores in it. Default the key.
 - description: up to 255 characters. Graph keeps the old text when it is sent an empty one, so this
   cannot be blank, and taking it out goes back to the default, "Managed by Terraform".
 - environments: what is in the zone, up to 1,000 entries, keyed by a stable name of your choosing.

@@ -314,6 +314,7 @@ run "names_what_is_wrong_with_a_sensitive_value" {
       nothing = null
       blank   = { display_name = sensitive(" "), description = sensitive("") }
       long    = { display_name = sensitive(format("%01025d", 0)), description = sensitive(format("%0256d", 0)) }
+      odd     = { display_name = sensitive("Café") }
       one     = { display_name = sensitive("Shared") }
       two     = { display_name = sensitive("shared ") }
       production = {
@@ -335,6 +336,7 @@ run "names_what_is_wrong_with_a_sensitive_value" {
     terraform_data.guard,
     terraform_data.zone["blank"],
     terraform_data.zone["long"],
+    terraform_data.zone["odd"],
     terraform_data.zone["production"],
     terraform_data.environment["production/by_name"],
   ]
@@ -370,6 +372,15 @@ run "refuses_bad_zones" {
       too_long = { display_name = replace(format("%1025s", ""), " ", "x"), description = replace(format("%256s", ""), " ", "x") }
       too_many = { environments = { for i in range(1001) : i => { kind = "awsAccount", id = tostring(100000000000 + i) } } }
 
+      # What Graph refuses in a name. A key counts only where it is the name.
+      accent        = { display_name = "Café" }
+      brackets      = { display_name = "Payments (UK)" }
+      "payments.uk" = {}
+
+      # And what it takes, so these have to stay out of the list below.
+      "finance.uk" = { display_name = "Finance_UK - 2" }
+      spaces_in_it = { display_name = " LDO  Production\t\u00a01 " }
+
       # At every limit and over none, so it has to stay out of the list below.
       full = {
         display_name = replace(format("%1024s", ""), " ", "x")
@@ -379,7 +390,7 @@ run "refuses_bad_zones" {
     }
   }
 
-  expect_failures = [terraform_data.guard, terraform_data.zone["blank"], terraform_data.zone["spaces"], terraform_data.zone[" "], terraform_data.zone["too_long"], terraform_data.zone["too_many"]]
+  expect_failures = [terraform_data.guard, terraform_data.zone["blank"], terraform_data.zone["spaces"], terraform_data.zone[" "], terraform_data.zone["too_long"], terraform_data.zone["too_many"], terraform_data.zone["accent"], terraform_data.zone["brackets"], terraform_data.zone["payments.uk"]]
 
   assert {
     condition     = local.violations == tolist(["zone \"\": nothing is given. Give the zone a display_name", "zone \"nothing\": nothing is given. Write {} for a zone that needs no settings"])
@@ -394,6 +405,12 @@ run "refuses_bad_zones" {
       too_long = "zone \"too_long\": description is over 255 characters. Shorten it. zone \"too_long\": display_name is over 1024 characters. Shorten it."
       too_many = "zone \"too_many\": 1001 environments are given. A zone holds up to 1000."
       full     = ""
+
+      accent        = "zone \"accent\": display_name has a character that Graph refuses. Use only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
+      brackets      = "zone \"brackets\": display_name has a character that Graph refuses. Use only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
+      "payments.uk" = "zone \"payments.uk\": its key is its name too, and has a character that Graph refuses. Give the zone a display_name with only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
+      "finance.uk"  = ""
+      spaces_in_it  = ""
     }
     error_message = "Each problem with a zone should be reported, by zone and setting, with what to write."
   }
@@ -461,7 +478,7 @@ run "refuses_bad_environments" {
       # An environment may be in more than one zone.
       staging = { environments = { bare = { kind = "azureSubscription", id = "18d1c06d-520b-46d1-b309-be218fbc811e" } } }
 
-      "a/b" = { environments = { c = { kind = "awsAccount", id = "181994123251" } } }
+      "a/b" = { display_name = "LDO A", environments = { c = { kind = "awsAccount", id = "181994123251" } } }
       a     = { environments = { "b/c" = { kind = "awsAccount", id = "326438728454" } } }
     }
   }
@@ -543,8 +560,8 @@ run "accepts_what_the_messages_say_to_write" {
       # "Give the zone a name" and "Give some text", or "leave" either out.
       " "   = { display_name = "LDO Production", description = "Some text." }
       blank = {}
-      # "Take the slash out of one of the keys".
-      "a/b" = { environments = { c = { kind = "awsAccount", id = "181994123251" } } }
+      # "Give the zone a display_name with" what Graph takes, and "Take the slash out of one of the keys".
+      "a/b" = { display_name = "LDO A-B_1", environments = { c = { kind = "awsAccount", id = "181994123251" } } }
       a     = { environments = { "b-c" = { kind = "awsAccount", id = "326438728454" } } }
       # "Use one of" the kinds, "Give the subscription's GUID", or its path, or the id the environment has elsewhere.
       staging = {

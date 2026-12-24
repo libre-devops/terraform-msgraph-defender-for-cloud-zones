@@ -120,7 +120,7 @@ run "broken_files" {
   variables {
     zones = merge([
       for name in [
-        "description-blank", "description-too-long", "display-name-blank", "display-name-too-long", "environment-without-id", "environment-without-kind",
+        "description-blank", "description-too-long", "display-name-blank", "display-name-characters", "display-name-too-long", "environment-without-id", "environment-without-kind",
         "environment-without-settings", "id-blank", "kind-unknown", "subscription-by-name", "subscription-resource-group", "zone-without-braces",
       ] : { for zone in values(yamldecode(file("tests/fixtures/broken/${name}.yaml")).zones) : name => zone }
     ]...)
@@ -131,6 +131,7 @@ run "broken_files" {
     terraform_data.zone["description-blank"],
     terraform_data.zone["description-too-long"],
     terraform_data.zone["display-name-blank"],
+    terraform_data.zone["display-name-characters"],
     terraform_data.zone["display-name-too-long"],
     terraform_data.environment["environment-without-id/payments"],
     terraform_data.environment["environment-without-kind/payments"],
@@ -156,7 +157,7 @@ run "schema_has_the_module_s_rules" {
   }
 
   assert {
-    condition = { for key, setting in jsondecode(file("schema/zones.schema.json")).properties.zones.additionalProperties.properties : key => try(setting.maxLength, setting.maxProperties) } == {
+    condition = { for key, setting in jsondecode(file("schema/zones.schema.json"))["$defs"].zone.properties : key => try(setting.maxLength, setting.maxProperties) } == {
       description  = local.description_max_length
       display_name = local.display_name_max_length
       environments = local.environments_max
@@ -165,12 +166,33 @@ run "schema_has_the_module_s_rules" {
   }
 
   assert {
-    condition     = jsondecode(file("schema/zones.schema.json")).properties.zones.additionalProperties.properties.environments.additionalProperties.properties.kind.enum == local.environment_kinds
+    condition     = jsondecode(file("schema/zones.schema.json"))["$defs"].zone.properties.environments.additionalProperties.properties.kind.enum == local.environment_kinds
     error_message = "The schema and the module should take the same kinds."
   }
 
   assert {
-    condition     = jsondecode(file("schema/zones.schema.json")).properties.zones.additionalProperties.properties.environments.additionalProperties.then.properties.id.pattern == local.subscription_pattern
+    condition     = jsondecode(file("schema/zones.schema.json"))["$defs"].zone.properties.environments.additionalProperties.then.properties.id.pattern == local.subscription_pattern
     error_message = "The schema and the module should take the same forms of a subscription's id."
+  }
+}
+
+# A name of each sort, given as a display_name and as the key of a zone without one.
+run "schema_takes_the_names_the_module_takes" {
+  command = plan
+
+  variables {
+    zones = { for name in ["LDO Production", " a-b_C  9 ", "-", "Café", "Payments (UK)", "payments.uk", "a/b", " ", ""] : name => {} }
+  }
+
+  expect_failures = [
+    terraform_data.zone["Café"], terraform_data.zone["Payments (UK)"], terraform_data.zone["payments.uk"], terraform_data.zone["a/b"], terraform_data.zone[" "], terraform_data.zone[""],
+  ]
+
+  assert {
+    condition = alltrue([
+      for pattern in concat([jsondecode(file("schema/zones.schema.json"))["$defs"].zone.properties.display_name.pattern], keys(jsondecode(file("schema/zones.schema.json")).properties.zones.patternProperties)) :
+      { for name in keys(var.zones) : name => can(regex(pattern, name)) } == { for name, problems in local.zone_problems : name => problems.display_name == "" }
+    ])
+    error_message = "The schema should take the names the module takes, as a display_name and as the key of a zone without one."
   }
 }

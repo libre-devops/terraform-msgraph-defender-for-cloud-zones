@@ -369,6 +369,8 @@ The plan reports every problem it can see in one run, each with the zone and the
 
 - a zone with nothing after its key
 - a blank name or description, a name over 1,024 characters, or a description over 255
+- a name with anything in it but A to Z, a to z, 0 to 9, spaces, hyphens and underscores. A zone without a
+  `display_name` has its key for a name
 - an environment without a kind or an id, or with a kind Graph does not list
 - an Azure subscription's id that is not a GUID, alone or as `/subscriptions/<GUID>`
 - the same kind and id twice in one zone, ignoring case
@@ -379,6 +381,7 @@ The limits and the kinds are the documented ones for
 [a zone](https://learn.microsoft.com/en-us/graph/api/resources/security-zone?view=graph-rest-beta),
 [creating one](https://learn.microsoft.com/en-us/graph/api/security-security-post-zones?view=graph-rest-beta) and
 [attaching an environment](https://learn.microsoft.com/en-us/graph/api/security-zone-post-environments?view=graph-rest-beta).
+What a name may hold is not documented, and is [what Graph took](#what-the-beta-api-does).
 
 A value of the wrong type, such as a list where `environments` is a map, stops Terraform before any of these checks. The
 error names the zone and the property.
@@ -413,9 +416,10 @@ passes `zones` on has to be marked `sensitive` as well.
 
 [`schema/zones.schema.json`](./schema/zones.schema.json) refuses a misspelt key, a number without quotes, and
 what the plan refuses, in the editor and in CI. Without quotes Terraform reads `012345678901` as a number, and
-loses the leading zero. The schema cannot compare one entry with another, so it leaves to the plan an environment that is
-given twice, two keys that would be one in state, and a zone whose key is blank. The same key twice in one file is the
-other way round: both tools below report it, and Terraform keeps the last without a word.
+loses the leading zero. Where a zone's key cannot be a zone's name, the schema wants a `display_name`. It cannot compare
+one entry with another, so it leaves to the plan an environment that is given twice and two keys that would be one in
+state. The same key twice in one file is the other way round: both tools below report it, and Terraform keeps the last
+without a word.
 
 The schema wants at least one zone in a file. To remove a file's last zone, remove the file, and take `zones` out of the
 module block if the block reads that file alone.
@@ -546,12 +550,17 @@ this module and both examples. Any of it may change without notice.
 | What Graph does | What you would see | What the module does |
 | --------------- | ------------------ | -------------------- |
 | Keeps the old description when it is sent an empty one or a null, and answers `200` | A description that will not go away | Always sends one, `Managed by Terraform` when none is given, and refuses a blank one |
+| Refuses a name with an accented letter, a dot, a bracket or any other character that is not A to Z, a to z, 0 to 9, a space, a hyphen or an underscore | `400 Display name can only contain alphanumeric characters, spaces, hyphens, and underscores` | [Refuses it in the plan](#what-the-plan-refuses) |
 | Decodes an encoded slash before it reads an address, so an address cannot hold `/subscriptions/<GUID>` | `400 Resource not found for the segment` | Detaches a subscription by its GUID alone, which Graph reads as `/subscriptions/<GUID>`, and warns of any other id with a slash |
 | Refuses a new zone that is sent together with an environment that Defender does not know, and makes the zone all the same without giving its id | A zone in the portal that is in nobody's state | Makes the zone first, then attaches each environment |
 
 It also let two zones have [the same name](#zones-that-exist-already), refused
 [an environment that Defender does not know](#before-you-use-it), and answered `404` to the detach of
 [one that is not attached](#get-past-a-detach-that-graph-refuses).
+
+It took a name of 3,000 characters and a description of 5,000. The plan keeps to the
+[documented](https://learn.microsoft.com/en-us/graph/api/resources/security-zone?view=graph-rest-beta) 1,024 and 255,
+which Graph may enforce one day.
 
 The list of zones showed each change within half a second. If it ever takes longer, an apply can warn of a zone that it
 has just deleted, or leave the `history` of a new one empty. The next plan has both right.
@@ -563,7 +572,7 @@ Not tested on a live tenant yet:
   takes one id under two kinds for two environments, and which of them a detach then removes. The module
   does these as [documented](https://learn.microsoft.com/en-us/graph/api/resources/security-environment?view=graph-rest-beta),
   but for the detach of a subscription: the documented address holds its encoded path, which Graph refuses.
-- The limits that the plan checks, and one environment in several zones.
+- A tenant with 1,000 zones, a zone with 1,000 environments, and one environment in several zones.
 - Attaching several environments to one zone at once. Terraform sends up to ten calls together. If Graph
   cannot take that, `terraform apply -parallelism=1` sends them one at a time.
 - Whether attaching an environment counts as a change to its zone. `history` is read after the attach, so
@@ -665,7 +674,7 @@ No modules.
 | <a name="input_ignore_missing_property"></a> [ignore\_missing\_property](#input\_ignore\_missing\_property) | Whether a property this module sends, and Graph leaves out of what it returns, counts as unchanged.<br/>True, the provider's default, is the safe choice while the API is in beta. False shows a change on<br/>every plan if Graph drops something it was sent. | `bool` | `true` | no |
 | <a name="input_retry_error_message_regex"></a> [retry\_error\_message\_regex](#input\_retry\_error\_message\_regex) | Regular expressions for answers from Graph to retry on, beyond the errors the provider always retries<br/>(408, 429 and 5xx). Null or an empty list retries only those. The provider tests them against every answer,<br/>one that worked included, with its address and body, so match the words of one error. A 404 cannot be one: it is<br/>how Graph says that a zone or an environment is gone. They are used for reading the lists back and for detaching an<br/>environment, which keeps the ones it was attached with, and never to make, change or attach anything again. | `list(string)` | `null` | no |
 | <a name="input_timeouts"></a> [timeouts](#input\_timeouts) | Timeouts for each call's create, read, update and delete, as Go durations such as 5m. Unset keys use<br/>the provider's defaults. An environment keeps the values it was attached with. A plan reads each zone with<br/>the read timeout of the last apply: if that proves too short, set a longer one and run<br/>terraform apply -refresh=false once. | <pre>object({<br/>    create = optional(string)<br/>    delete = optional(string)<br/>    read   = optional(string)<br/>    update = optional(string)<br/>  })</pre> | `{}` | no |
-| <a name="input_zones"></a> [zones](#input\_zones) | The Defender for Cloud zones to make, keyed by a stable name of your choosing. The key keeps a zone's<br/>place in state: renaming it deletes the zone and makes another, with a new id. To rename a zone,<br/>change display\_name.<br/><br/>- display\_name: the zone's name in the portal, up to 1,024 characters. Default the key.<br/>- description: up to 255 characters. Graph keeps the old text when it is sent an empty one, so this<br/>  cannot be blank, and taking it out goes back to the default, "Managed by Terraform".<br/>- environments: what is in the zone, up to 1,000 entries, keyed by a stable name of your choosing.<br/>  One environment may be in several zones, and once in each. Renaming a key detaches the environment<br/>  and attaches it again. Every entry needs a kind and an id:<br/>  - kind: azureSubscription, awsOrganization, awsAccount, gcpOrganization, gcpProject,<br/>    dockersHubOrganization, devOpsConnection, azureDevOpsOrganization, gitHubOrganization,<br/>    gitLabGroup or jFrogArtifactory.<br/>  - id: for an Azure subscription its GUID, alone or as /subscriptions/<GUID>. For any other kind the<br/>    id its own platform gives it: an AWS account's number, or a GCP project's number and not its name.<br/>    It may come from a resource made in the same run. It may be sensitive, but only the plan that adds the<br/>    environment hides it, and every run after that prints it. Mark the id and not the zone or the map around<br/>    it, which Terraform needs for its keys. | <pre>map(object({<br/>    display_name = optional(string)<br/>    description  = optional(string, "Managed by Terraform")<br/>    environments = optional(map(object({<br/>      kind = optional(string)<br/>      id   = optional(string)<br/>    })), {})<br/>  }))</pre> | `{}` | no |
+| <a name="input_zones"></a> [zones](#input\_zones) | The Defender for Cloud zones to make, keyed by a stable name of your choosing. The key keeps a zone's<br/>place in state: renaming it deletes the zone and makes another, with a new id. To rename a zone,<br/>change display\_name.<br/><br/>- display\_name: the zone's name in the portal, up to 1,024 characters. Graph takes only A to Z, a to z,<br/>  0 to 9, spaces, hyphens and underscores in it. Default the key.<br/>- description: up to 255 characters. Graph keeps the old text when it is sent an empty one, so this<br/>  cannot be blank, and taking it out goes back to the default, "Managed by Terraform".<br/>- environments: what is in the zone, up to 1,000 entries, keyed by a stable name of your choosing.<br/>  One environment may be in several zones, and once in each. Renaming a key detaches the environment<br/>  and attaches it again. Every entry needs a kind and an id:<br/>  - kind: azureSubscription, awsOrganization, awsAccount, gcpOrganization, gcpProject,<br/>    dockersHubOrganization, devOpsConnection, azureDevOpsOrganization, gitHubOrganization,<br/>    gitLabGroup or jFrogArtifactory.<br/>  - id: for an Azure subscription its GUID, alone or as /subscriptions/<GUID>. For any other kind the<br/>    id its own platform gives it: an AWS account's number, or a GCP project's number and not its name.<br/>    It may come from a resource made in the same run. It may be sensitive, but only the plan that adds the<br/>    environment hides it, and every run after that prints it. Mark the id and not the zone or the map around<br/>    it, which Terraform needs for its keys. | <pre>map(object({<br/>    display_name = optional(string)<br/>    description  = optional(string, "Managed by Terraform")<br/>    environments = optional(map(object({<br/>      kind = optional(string)<br/>      id   = optional(string)<br/>    })), {})<br/>  }))</pre> | `{}` | no |
 
 ## Outputs
 

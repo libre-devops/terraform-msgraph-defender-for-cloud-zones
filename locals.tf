@@ -28,6 +28,10 @@ locals {
   environments_max        = 1000
   zones_max               = 1000
 
+  # The characters Graph takes in a zone's name, which is not documented. It takes any kind of space, and no letter
+  # with an accent.
+  display_name_pattern = "^[0-9A-Za-z_\\s\\p{Z}-]*$"
+
   # A subscription's GUID, alone or as the path Graph takes. The schema has the same pattern.
   subscription_pattern = "^(/subscriptions/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 
@@ -133,7 +137,9 @@ locals {
     for zone, z in local.zones : zone => {
       display_name = nonsensitive(
         trimspace(local.display_names[zone]) == "" ? "zone \"${zone}\": display_name is blank. Give the zone a name${trimspace(zone) == "" ? "" : ", or leave display_name out to use the key"}." :
-        length(local.display_names[zone]) > local.display_name_max_length ? "zone \"${zone}\": display_name is over ${local.display_name_max_length} characters. Shorten it." : ""
+        length(local.display_names[zone]) > local.display_name_max_length ? "zone \"${zone}\": display_name is over ${local.display_name_max_length} characters. Shorten it." :
+        can(regex(local.display_name_pattern, local.display_names[zone])) ? "" :
+        "zone \"${zone}\": ${z.display_name == null ? "its key is its name too, and" : "display_name"} has a character that Graph refuses. ${z.display_name == null ? "Give the zone a display_name with" : "Use"} only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
       )
       description = nonsensitive(
         trimspace(z.description) == "" ? "zone \"${zone}\": description is blank, and Graph would keep the old one. Give some text, or leave description out." :
