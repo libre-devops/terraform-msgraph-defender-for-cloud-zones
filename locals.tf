@@ -28,8 +28,8 @@ locals {
   environments_max        = 1000
   zones_max               = 1000
 
-  # The characters Graph takes in a zone's name, which is not documented. It takes any kind of space, and no letter
-  # with an accent.
+  # The characters Graph takes in a zone's name, which is not documented. It took a space, a tab, a line break and a
+  # no-break space, and no letter with an accent. Other kinds of space were not tried, and the plan lets them through.
   display_name_pattern = "^[0-9A-Za-z_\\s\\p{Z}-]*$"
 
   # A subscription's GUID, alone or as the path Graph takes. The schema has the same pattern.
@@ -69,6 +69,9 @@ locals {
   # a for_each over what follows from it.
   zones         = { for zone, z in var.zones : zone => z if nonsensitive(z != null) }
   display_names = { for zone, z in local.zones : zone => z.display_name == null ? zone : z.display_name }
+
+  # The keys that cannot be a zone's name, so that no message says to use one as it is.
+  keys_not_names = [for zone in keys(var.zones) : zone if trimspace(zone) == "" || !can(regex(local.display_name_pattern, zone))]
 
   # Every environment of every zone, one entry each. A kind or an id that is null, or not given at
   # all, is blank from here on, so that there is one case to check for.
@@ -122,7 +125,7 @@ locals {
     length(var.zones) <= local.zones_max ? [] : ["${length(var.zones)} zones are given. A tenant holds up to ${local.zones_max}"],
     [
       for zone, z in var.zones :
-      "zone \"${zone}\": nothing is given. ${trimspace(zone) == "" ? "Give the zone a display_name" : "Write {} for a zone that needs no settings"}" if nonsensitive(z == null)
+      "zone \"${zone}\": nothing is given. ${contains(local.keys_not_names, zone) ? "Give the zone a display_name" : "Write {} for a zone that needs no settings"}" if nonsensitive(z == null)
     ],
     [
       for key, es in local.environments_by_key :
@@ -136,7 +139,7 @@ locals {
   zone_problems = {
     for zone, z in local.zones : zone => {
       display_name = nonsensitive(
-        trimspace(local.display_names[zone]) == "" ? "zone \"${zone}\": display_name is blank. Give the zone a name${trimspace(zone) == "" ? "" : ", or leave display_name out to use the key"}." :
+        trimspace(local.display_names[zone]) == "" ? "zone \"${zone}\": display_name is blank. Give the zone a name${contains(local.keys_not_names, zone) ? "" : ", or leave display_name out to use the key"}." :
         length(local.display_names[zone]) > local.display_name_max_length ? "zone \"${zone}\": display_name is over ${local.display_name_max_length} characters. Shorten it." :
         can(regex(local.display_name_pattern, local.display_names[zone])) ? "" :
         "zone \"${zone}\": ${z.display_name == null ? "its key is its name too, and" : "display_name"} has a character that Graph refuses. ${z.display_name == null ? "Give the zone a display_name with" : "Use"} only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."

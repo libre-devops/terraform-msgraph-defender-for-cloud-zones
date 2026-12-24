@@ -15,7 +15,7 @@
       "minProperties": 1,
       "maxProperties": 1000,
       "patternProperties": {
-        "^\\s*[0-9A-Za-z_-][0-9A-Za-z_\\s-]*$": {
+        "^[\\s\u00a0]*[0-9A-Za-z_-][0-9A-Za-z_\\s\u00a0-]*$": {
           "$ref": "#/$defs/zone"
         }
       },
@@ -27,7 +27,12 @@
         ],
         "required": [
           "display_name"
-        ]
+        ],
+        "properties": {
+          "display_name": {
+            "description": "The zone's name in the portal, which has to be given here: the key cannot be one, because it is blank or has a character that Graph refuses. Use only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
+          }
+        }
       }
     }
   },
@@ -38,9 +43,9 @@
       "additionalProperties": false,
       "properties": {
         "display_name": {
-          "description": "The zone's name in the portal, up to 1,024 characters: only A to Z, a to z, 0 to 9, spaces, hyphens and underscores. The key when not given.",
+          "description": "The zone's name in the portal, up to 1,024 characters and not blank: only A to Z, a to z, 0 to 9, spaces, hyphens and underscores. The key when not given.",
           "type": "string",
-          "pattern": "^\\s*[0-9A-Za-z_-][0-9A-Za-z_\\s-]*$",
+          "pattern": "^[\\s\u00a0]*[0-9A-Za-z_-][0-9A-Za-z_\\s\u00a0-]*$",
           "maxLength": 1024
         },
         "description": {

@@ -113,7 +113,8 @@ run "every_key" {
 # ---- the schema and the module agree -------------------------------------------------------------
 # Every broken file whose mistake is still there once Terraform has decoded it, each as the zone its file
 # is named for. The others hold a key Terraform drops, a list where it wants a map, or a number it turns
-# into text, which is what the schema is for.
+# into text, which is what the schema is for, or a zone key that is the mistake itself, which this run would
+# replace: refuses_bad_zones in defaults.tftest.hcl has those.
 run "broken_files" {
   command = plan
 
@@ -181,7 +182,7 @@ run "schema_takes_the_names_the_module_takes" {
   command = plan
 
   variables {
-    zones = { for name in ["LDO Production", " a-b_C  9 ", "-", "Café", "Payments (UK)", "payments.uk", "a/b", " ", ""] : name => {} }
+    zones = { for name in ["LDO Production", " a-b_C  9 ", "\u00a0LDO\u00a0UK", "-", "Café", "Payments (UK)", "payments.uk", "a/b", " ", ""] : name => {} }
   }
 
   expect_failures = [

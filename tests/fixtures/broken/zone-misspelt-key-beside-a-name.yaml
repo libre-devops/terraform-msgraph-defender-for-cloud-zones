@@ -1,0 +1,4 @@
+zones:
+  payments.uk:
+    display_name: Payments UK
+    enviroments: {}

@@ -376,6 +376,9 @@ run "refuses_bad_zones" {
       accent        = { display_name = "Café" }
       brackets      = { display_name = "Payments (UK)" }
       "payments.uk" = {}
+      # So no message may say to use this key as it is.
+      "null.uk"  = null
+      "blank.uk" = { display_name = " " }
 
       # And what it takes, so these have to stay out of the list below.
       "finance.uk" = { display_name = "Finance_UK - 2" }
@@ -390,10 +393,10 @@ run "refuses_bad_zones" {
     }
   }
 
-  expect_failures = [terraform_data.guard, terraform_data.zone["blank"], terraform_data.zone["spaces"], terraform_data.zone[" "], terraform_data.zone["too_long"], terraform_data.zone["too_many"], terraform_data.zone["accent"], terraform_data.zone["brackets"], terraform_data.zone["payments.uk"]]
+  expect_failures = [terraform_data.guard, terraform_data.zone["blank"], terraform_data.zone["spaces"], terraform_data.zone[" "], terraform_data.zone["too_long"], terraform_data.zone["too_many"], terraform_data.zone["accent"], terraform_data.zone["brackets"], terraform_data.zone["payments.uk"], terraform_data.zone["blank.uk"]]
 
   assert {
-    condition     = local.violations == tolist(["zone \"\": nothing is given. Give the zone a display_name", "zone \"nothing\": nothing is given. Write {} for a zone that needs no settings"])
+    condition     = local.violations == tolist(["zone \"\": nothing is given. Give the zone a display_name", "zone \"nothing\": nothing is given. Write {} for a zone that needs no settings", "zone \"null.uk\": nothing is given. Give the zone a display_name"])
     error_message = "A zone with nothing in it should be reported, with what the next plan takes."
   }
 
@@ -409,6 +412,7 @@ run "refuses_bad_zones" {
       accent        = "zone \"accent\": display_name has a character that Graph refuses. Use only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
       brackets      = "zone \"brackets\": display_name has a character that Graph refuses. Use only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
       "payments.uk" = "zone \"payments.uk\": its key is its name too, and has a character that Graph refuses. Give the zone a display_name with only A to Z, a to z, 0 to 9, spaces, hyphens and underscores."
+      "blank.uk"    = "zone \"blank.uk\": display_name is blank. Give the zone a name."
       "finance.uk"  = ""
       spaces_in_it  = ""
     }
