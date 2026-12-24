@@ -1,0 +1,6 @@
+zones:
+  production:
+    environments:
+      payments:
+        kind: AwsAccount
+        id: "181994123251"

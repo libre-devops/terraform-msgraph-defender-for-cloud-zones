@@ -1,0 +1,6 @@
+zones:
+  production:
+    environments:
+      platform:
+        kind: azureSubscription
+        id: LDO Production

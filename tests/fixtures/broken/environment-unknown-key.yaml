@@ -1,0 +1,7 @@
+zones:
+  production:
+    environments:
+      payments:
+        kind: awsAccount
+        id: "181994123251"
+        name: Payments

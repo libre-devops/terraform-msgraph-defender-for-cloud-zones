@@ -1,0 +1,4 @@
+zones:
+  production:
+    environments:
+      payments:

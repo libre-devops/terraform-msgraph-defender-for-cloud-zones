@@ -1,0 +1,41 @@
+# Provider arguments and blocks this module deliberately does not expose.
+#
+# `just schema-coverage` (and CI) compares every resource in the module with the provider schema and
+# fails on any argument or block the module does not set, any deprecated or removed one it still
+# sets, and a missing timeouts block. A gap left on purpose is listed here with the reason, so the
+# decision is reviewed in the pull request. path is the resource type, then the argument or block,
+# with nested blocks separated by dots. An entry that no longer matches a gap fails the check too.
+
+exclusions:
+  - path: msgraph_resource.create_method
+    reason: Graph creates a zone with a POST to the collection, the default.
+  - path: msgraph_resource.create_query_parameters
+    reason: Creating a zone takes no query parameters.
+  - path: msgraph_resource.delete_query_parameters
+    reason: Deleting a zone takes no query parameters.
+  - path: msgraph_resource.read_query_parameters
+    reason: A get of one zone returns the name and description this resource sets.
+  - path: msgraph_resource.response_export_values
+    reason: >-
+      What Graph has recorded about a zone is read by the data source msgraph_resource.zones_after once its
+      environments are attached, because attaching one may count as a change to the zone.
+  - path: msgraph_resource.retry
+    reason: >-
+      A zone is made with a POST. The provider tests a retry expression against answers that worked as
+      well, so one that fits the zone's own name would make zone after zone.
+  - path: msgraph_resource.update_query_parameters
+    reason: Updating a zone takes no query parameters.
+  - path: msgraph_resource_action.body
+    reason: The attach sends the environment. The detach names it in the address and has no body.
+  - path: msgraph_resource_action.headers
+    reason: Attaching and detaching take no headers beyond the provider's own.
+  - path: msgraph_resource_action.query_parameters
+    reason: Attaching and detaching take no query parameters.
+  - path: msgraph_resource_action.retry
+    reason: >-
+      The attach has none, because it is a POST and the provider tests a retry expression against answers
+      that worked as well. The detach has it.
+  - path: msgraph_resource_action.response_export_values
+    reason: >-
+      The answer to an attach is the environment as it was sent, and a detach has none. What a zone
+      holds is read by the data source msgraph_resource.environments instead.

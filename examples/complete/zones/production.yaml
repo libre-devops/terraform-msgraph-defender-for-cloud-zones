@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../schema/zones.schema.json
+zones:
+  production:
+    display_name: LDO All Production
+    description: Everything that serves customers.

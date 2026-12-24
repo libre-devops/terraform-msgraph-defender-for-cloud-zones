@@ -1,0 +1,44 @@
+# yaml-language-server: $schema=../../../schema/zones.schema.json
+# Every key the schema allows, and every kind of environment.
+zones:
+  everything:
+    display_name: Everything connected
+    description: One environment of every kind.
+    environments:
+      platform:
+        kind: azureSubscription
+        id: 02687862-a843-4846-81f0-efe9ef244daa
+      landing-zone:
+        kind: azureSubscription
+        id: /subscriptions/18D1C06D-520B-46D1-B309-BE218FBC811E
+      payments-aws:
+        kind: awsAccount
+        id: "012345678901"
+      all-of-aws:
+        kind: awsOrganization
+        id: o-exampleorgid
+      data-gcp:
+        kind: gcpProject
+        id: "69483221284"
+      all-of-gcp:
+        kind: gcpOrganization
+        id: "123456789012"
+      images:
+        kind: dockersHubOrganization
+        id: ldo-images
+      pipelines:
+        kind: devOpsConnection
+        id: ldo-pipelines
+      boards:
+        kind: azureDevOpsOrganization
+        id: ldo-boards
+      code:
+        kind: gitHubOrganization
+        id: ldo-code
+      mirrors:
+        kind: gitLabGroup
+        id: ldo-mirrors
+      artefacts:
+        kind: jFrogArtifactory
+        id: ldo-artefacts
+  key-only: {}

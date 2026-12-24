@@ -1,0 +1,6 @@
+zones:
+  production:
+    environments:
+      payments:
+        kind: awsAccount
+        id: "  "

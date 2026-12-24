@@ -1,0 +1,5 @@
+zones:
+  production:
+    environments:
+      - kind: awsAccount
+        id: "181994123251"

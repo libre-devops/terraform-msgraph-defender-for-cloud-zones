@@ -1,0 +1,6 @@
+zones:
+  production:
+    environments:
+      platform:
+        kind: azureSubscription
+        id: /subscriptions/02687862-a843-4846-81f0-efe9ef244daa/resourceGroups/rg-ldo-uks-prd-001

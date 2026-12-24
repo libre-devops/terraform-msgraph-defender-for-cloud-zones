@@ -1,0 +1,4 @@
+zones:
+  production: {}
+cloud_scopes:
+  production: {}

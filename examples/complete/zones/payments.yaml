@@ -1,0 +1,5 @@
+# yaml-language-server: $schema=../../../schema/zones.schema.json
+zones:
+  payments:
+    display_name: LDO Payments
+    description: What the payments team looks after, part of production.

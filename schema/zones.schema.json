@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/libre-devops/terraform-msgraph-defender-for-cloud-zones/main/schema/zones.schema.json",
+  "title": "Defender for Cloud zones",
+  "description": "Defender for Cloud zones in YAML, for passing to terraform-msgraph-defender-for-cloud-zones with yamldecode, as its examples do. The keys are the module's own input names.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "zones"
+  ],
+  "properties": {
+    "zones": {
+      "description": "The zones to make, keyed by a stable name. Renaming a key deletes the zone and makes another, with a new id. A tenant holds up to 1,000.",
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 1000,
+      "additionalProperties": {
+        "description": "One zone. Write {} for one that needs no settings.",
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "display_name": {
+            "description": "The zone's name in the portal, up to 1,024 characters. The key when not given.",
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 1024
+          },
+          "description": {
+            "description": "Up to 255 characters, and not blank: Graph keeps the old text when it is sent an empty one. \"Managed by Terraform\" when not given.",
+            "type": "string",
+            "pattern": "\\S",
+            "maxLength": 255
+          },
+          "environments": {
+            "description": "What is in the zone, keyed by a stable name. Up to 1,000. An environment may be in several zones, and once in each.",
+            "type": "object",
+            "maxProperties": 1000,
+            "additionalProperties": {
+              "description": "One environment. Defender for Cloud has to know it already.",
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "id"
+              ],
+              "properties": {
+                "kind": {
+                  "description": "What the environment is.",
+                  "type": "string",
+                  "enum": [
+                    "awsAccount",
+                    "awsOrganization",
+                    "azureDevOpsOrganization",
+                    "azureSubscription",
+                    "devOpsConnection",
+                    "dockersHubOrganization",
+                    "gcpOrganization",
+                    "gcpProject",
+                    "gitHubOrganization",
+                    "gitLabGroup",
+                    "jFrogArtifactory"
+                  ]
+                },
+                "id": {
+                  "description": "For an Azure subscription its GUID, alone or as /subscriptions/<GUID>. For any other kind the id its own platform gives it: an AWS account's number, or a GCP project's number and not its name. Put a number in quotes, or YAML drops its leading zeros.",
+                  "type": "string",
+                  "pattern": "\\S"
+                }
+              },
+              "if": {
+                "required": [
+                  "kind"
+                ],
+                "properties": {
+                  "kind": {
+                    "const": "azureSubscription"
+                  }
+                }
+              },
+              "then": {
+                "properties": {
+                  "id": {
+                    "pattern": "^(/subscriptions/)?[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
